@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="240" viewBox="0 0 144 80" fill="none" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="case" x2=".2" y2="1">
+      <stop stop-color="#decfff"/><stop offset=".5" stop-color="#b19af7"/><stop offset="1" stop-color="#8f75dd"/>
+    </linearGradient>
+    <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1c1834"/><stop offset=".46" stop-color="#312653"/><stop offset="1" stop-color="#423365"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" x2="1" y1=".6" y2=".9">
+      <stop stop-color="#7959bf"/><stop offset="1" stop-color="#463677"/>
+    </linearGradient>
+    <pattern width="4" height="3" id="keys" patternUnits="userSpaceOnUse">
+      <path fill="#e1d4ff" d="M0 0h3v1H0z"/><path fill="#b29ae9" d="M0 1h3v1H0z"/>
+    </pattern>
+    <pattern width="4" height="2" id="lines" patternUnits="userSpaceOnUse"><path fill="#151328" opacity=".22" d="M0 0h4v1H0z"/></pattern>
+    <g id="star"><path d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z"/></g>
+  </defs>
+  <g fill="#a082ef"><use href="#star" x="23" y="25"/><use href="#star" x="110" y="9"/></g>
+  <g fill="#8062ca"><use href="#star" x="119" y="42"/><use href="#star" x="29" y="51"/></g>
+  <path fill="#69529b" d="M15 43h2v2h-2zM35 12h2v2h-2zM129 23h2v2h-2zM111 31h2v2h-2zM75 3h1v1h-1zM24 62h1v1h-1zM120 61h1v1h-1zM101 5h1v1h-1zM10 31h1v1h-1zM37 40h1v1h-1z"/>
+  <path fill="#19132a" opacity=".65" d="M37 62h6v-3h62v2h6v3h8v5h-8v2H98v2H40v-2h-9v-4h6z"/>
+  <!-- Curled mouse cable -->
+  <path stroke="#8069bc" stroke-width="1.7" d="M99 53h12v2h3v4h-2v2h-8v2h-2v3"/>
+  <!-- Rear shell -->
+  <path fill="#151125" d="M47 10h3V8h44v2h4v2h3v3h2v3h2v30h-2v4h-4v3h2v6h-3v2H46v-2h-4v-7h2v-3h-2V15h2v-3h3z"/>
+  <path fill="url(#side)" d="M86 10h8v2h4v2h2v3h2v3h1v28h-2v3h-3v2h-9z"/>
+  <path fill="#a388eb" d="M91 11h3v1h4v2h2v3h2v3h-3v-2h-2v-2h-3v-2h-3z"/>
+  <path fill="#3a2b65" d="M96 26h2v15h-2zM100 26h1v15h-1zM90 47h12v2h-2v2h-3v2h-7z"/>
+  <!-- Front bezel and screen -->
+  <path fill="url(#case)" d="M46 14h2v-2h2v-2h38v1h3v2h2v37h-2v3H46v-2h-2V16h2z"/>
+  <path fill="#eee5ff" d="M50 10h37v2H50v1h-3v2h-1v32h-2V16h1v-2h2v-2h3z"/>
+  <path fill="#604797" d="M48 17h2v-2h36v2h2v24h-2v2H50v-2h-2z"/>
+  <path fill="#d4c1ff" d="M49 41h2v1h34v-1h2v-2h2v3h-2v2H50v-1h-1z"/>
+  <path fill="#161226" d="M50 18h2v-1h32v1h2v22h-2v2H52v-2h-2z"/>
+  <path fill="url(#tube)" d="M52 20h2v-1h28v1h2v18h-2v2H54v-2h-2z"/>
+  <path fill="url(#lines)" d="M52 20h32v19H52z"/>
+  <path fill="#c2afff" opacity=".15" d="M53 21h1v-1h13v2h-3v2h-4v2h-3v2h-4zM81 33h3v5h-2v2h-6v-2h3v-2h2z"/>
+  <!-- Phosphor prompt -->
+  <path fill="#a480ff" opacity=".4" d="M59 24h3v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-3v-4h2v-2h2v-2h-2v-2h-2zM69 34h10v4H69z"/>
+  <path fill="#e8dbff" d="M59 23h3v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-3v-3h2v-2h2v-1h1v-2h-1v-1h-2v-2h-2zM69 34h9v3h-9z"/>
+  <path fill="#8b6bcb" d="M45 49h2v2h43v-2h2v3h-2v1H46v-2h-1z"/>
+  <path fill="#433369" d="M50 47h5v2h-5zM73 47h14v2H73z"/>
+  <path fill="#7ef5d4" d="M51 47h3v1h-3z"/>
+  <path fill="#c6b0ff" d="M73 49h14v1H73z"/>
+  <!-- Plinth -->
+  <path fill="#685296" d="M49 54h44v2h5v4h-2v1H44v-5h5z"/>
+  <path fill="#9f85e1" d="M45 55h44v5H45z"/>
+  <path fill="#cdb9ff" d="M45 55h44v2H45z"/>
+  <path fill="#58417e" d="M76 58h8v1h-8z"/>
+  <!-- Keyboard and mouse -->
+  <path fill="#19132a" d="M44 59h43v2h2v2h2v3h2v6H35v-6h3v-3h3v-2h3z"/>
+  <path fill="#7f66b4" d="M44 61h42v2h2v2h2v2h1v3H37v-3h3v-2h2v-2h2z"/>
+  <path fill="#c9baff" d="M44 61h41v1h2v2h2v2h1v2H38v-1h2v-2h2v-2h2z"/>
+  <path fill="#594482" d="M45 62h39v2h2v1h1v2H42v-2h2v-2h1z"/>
+  <path fill="url(#keys)" d="M46 62h38v2h2v1h1v2H42v-2h2v-2h2z"/>
+  <path fill="#efe6ff" d="M55 66h17v1H55zM38 67h2v1h48v1H38z"/>
+  <path fill="#19132a" d="M100 63h8v1h2v2h1v5H96v-5h2v-2h2z"/>
+  <path fill="#8870bd" d="M100 65h7v1h2v3H98v-2h2z"/>
+  <path fill="#cdbfff" d="M101 65h5v1h1v2h-8v-1h2z"/>
+  <path fill="#604690" d="M103 65h1v2h-1z"/>
+</svg>
