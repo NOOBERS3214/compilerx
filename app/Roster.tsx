@@ -1,4 +1,5 @@
 "use client";
+import { TeacherHelp } from "./Help";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CodeXml, LogOut, RefreshCw, Search, UsersRound, X } from "lucide-react";
@@ -69,6 +70,7 @@ export function Roster({ openEditor, signOut }: Props) {
       </button>
     </header>
     <main>
+      <TeacherHelp/>
       <div className="roster-tools">
         <h1>Students {students && <span>{students.length}</span>}</h1>
         <div className="student-search">
@@ -113,3 +115,4 @@ export function Roster({ openEditor, signOut }: Props) {
     </main>
   </div>;
 }
+

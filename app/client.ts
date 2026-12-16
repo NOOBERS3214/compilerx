@@ -4,7 +4,7 @@ export type Run = Program & {result:Result; date:number};
 export class ApiError extends Error {
   constructor(public status:number, message:string){ super(message); }
 }
-export async function api<T>(route:"connection"|"execute"|"session"|"signup"|"students",method:"GET"|"POST"|"DELETE",body?:object,signal?:AbortSignal):Promise<T>{
+export async function api<T>(route:"connection"|"execute"|"session"|"signup"|"students"|"help",method:"GET"|"POST"|"DELETE",body?:object,signal?:AbortSignal):Promise<T>{
   const res=await fetch("/api/"+route,{
     method, signal, cache:"no-store", credentials:"same-origin",
     headers:{"Content-Type":"application/json","X-CompilerX":"1"},
@@ -32,4 +32,5 @@ export function storeLocal(key:string, data:unknown) {
 export function loadLocal<T>(key:string, base:T):T {
   try {return JSON.parse(localStorage.getItem("compilerx.v1."+key) || "null") ?? base;} catch {return base;}
 }
+
 

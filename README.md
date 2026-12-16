@@ -42,3 +42,18 @@ on the server and supply a database reachable by that server.
 Run `npm test` for the request and runner tests. Set `TEST_DATABASE_URL` to a
 PostgreSQL test database to include the account integration test. It creates and
 removes a temporary schema.
+
+## Live assistance
+
+Students select **Ask teacher** in the editor. On the Admin roster, choose
+**Join session** to see the current file, cursor line and output. Select a
+line to send a hint or a proposed replacement. Only the student can apply it.
+**Leave** returns the request to the queue. **Resolve** ends it. Students
+can cancel or stop sharing at any time.
+
+Run one Next.js server process for the classroom. Assistance uses authenticated
+HTTP polling and transient server memory. Restarting clears all requests.
+The queue refreshes every two seconds. Lost teacher and student connections
+expire after 12 and 20 seconds respectively. Sharing covers the current editor
+(up to 100,000 characters) and the first 32,000 characters of output. It
+excludes the separate stdin field and other windows. Output may echo input.

@@ -265,3 +265,32 @@
   .access-panel .field input, .access-panel select { font-size: 1rem; }
   .access-panel h1 { font-size: 1.2rem; }
 }
+
+
+.help-strip,.help-desk,.help-view {
+  background:var(--panel); color:var(--text); border:1px solid var(--stroke);
+  padding:10px 16px; font-size:.875rem;
+}
+.help-strip { flex:none; max-height:30vh; overflow:auto; }
+.help-desk { border-radius:12px; margin-bottom:22px; }
+.help-row,.help-button { display:flex; gap:10px; align-items:center; }
+.help-row { flex-wrap:wrap; overflow-wrap:anywhere; }
+.help-row>span,.help-view [role=status] { color:var(--soft); font-size:.82rem; }
+.help-row>svg { color:var(--accent); }
+.help-button { padding:8px 12px; border-radius:8px; background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.help-button:hover { background:var(--accent); color:var(--panel); }
+.help-ticket { border-top:1px solid var(--stroke); margin-top:10px; padding-top:10px; }
+.help-ticket button,.help-view .help-row button:first-of-type { margin-left:auto; }
+.help-view { margin:auto; width:min(900px,94vw); max-height:92dvh; padding:20px; border-radius:16px; overflow:auto; }
+.help-view::backdrop { background:#03040bd6; }
+.help-view h3,.help-view [role=status],.help-advice { margin:12px 0 6px; overflow-wrap:anywhere; }
+.help-source,.help-view pre,.help-advice pre { overflow:auto; background:var(--bg); border-radius:8px; padding:10px; }
+.help-source { height:36vh; }
+.help-source button { display:block; width:max-content; min-width:100%; text-align:left; white-space:pre; font:14px/1.65 "JetBrains Mono",monospace; color:var(--text); }
+.help-source button span { display:inline-block; width:5ch; color:var(--subtle); }
+.help-source button.current { background:var(--active); box-shadow:inset 3px 0 var(--accent); }
+.help-source button:hover,.help-source button.selected { background:var(--accent-soft); }
+.help-view pre,.help-advice pre { max-height:14vh; white-space:pre-wrap; overflow-wrap:anywhere; }
+.help-view form { display:grid; gap:10px; margin-top:14px; }
+.help-view input:not([type=checkbox]) { width:100%; padding:9px; background:var(--bg); border:1px solid var(--stroke); border-radius:6px; color:var(--text); }
+.help-view form button { justify-self:end; }

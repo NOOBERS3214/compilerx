@@ -1,4 +1,5 @@
 "use client";
+import { StudentHelp } from "./Help";
 
 import {useEffect,useRef,useState, type CSSProperties,type ReactNode,type PointerEvent as ReactPointerEvent} from "react";
 import {
@@ -281,6 +282,7 @@ function Playground({account, signOut, showRoster}: {
         </button>
       </div>
     </header>
+    {account.role === "student" && <StudentHelp language={language} script={script} line={position[0]} output={busy ? "Running…" : problem || displayed} apply={script=>edit({script})}/>}
     <main className="workspace" ref={area}>
       <section className="pane editor-pane" aria-label="Code editor">
         <div className="pane-header">
@@ -351,4 +353,5 @@ function Playground({account, signOut, showRoster}: {
     {notice&&<div className="toast" role="status">{notice.bad?<AlertTriangle/>:<Check/>}{notice.text}</div>}
   </div>;
 }
+
 
