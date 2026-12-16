@@ -55,8 +55,15 @@ line to send a hint or a proposed replacement. Only the student can apply it.
 **Leave** returns the request to the queue. **Resolve** ends it. Students
 can cancel or stop sharing at any time.
 
-Run one Next.js server process for the classroom. Assistance uses authenticated
-HTTP polling and transient server memory. Restarting clears all requests.
+Assistance uses authenticated HTTP polling and shared PostgreSQL storage, so
+multiple Vercel instances can share the same classroom. The first assistance
+request automatically creates the two additional tables on existing databases
+(using the configured database user's CREATE privileges). For fresh databases,
+run db/schema.sql as usual. Teacher feedback is stored separately from live
+rooms and appears in a bottom-right popup even after the teacher leaves or
+resolves a request. Each message stays until the student dismisses it using X.
+The student checks for new feedback approximately every two seconds; dismissing
+removes that message from the database. Feedback is visible only to its recipient.
 The queue refreshes every two seconds. Lost teacher and student connections
 expire after 12 and 20 seconds respectively. Sharing covers the current editor
 (up to 100,000 characters) and the first 32,000 characters of output. It

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Hand, Radio, Check } from "lucide-react";
+import { Hand, Radio, Check, X } from "lucide-react";
 import { api, ApiError, message } from "./client";
 import { languages } from "../lib/languages";
-import type { Advice, Snapshot, Ticket } from "../lib/help";
+import type { Feedback, Snapshot, Ticket } from "../lib/help";
 
 function send<T>(body: object, signal?: AbortSignal) {
   return api<T>("help","POST",body,signal);
@@ -25,8 +25,42 @@ export function StudentHelp(props: Snapshot & {apply:(source:string)=>void}) {
   const [busy,setBusy] = useState(false);
   const [status,setStatus] = useState("");
   const [joined,setJoined] = useState(false);
-  const [advice,setAdvice] = useState<Advice>();
+  const [feedback,setFeedback] = useState<Feedback[]>([]);
+  const [dismissing,setDismissing] = useState<string>();
+  const [feedbackError,setFeedbackError] = useState("");
+  const dismissed = useRef(new Set<string>());
   const [error,setError] = useState("");
+
+  // Keep checking the student's inbox even after assistance has ended.
+  useEffect(()=>{
+    const controller = new AbortController();
+    let timer: number;
+    async function poll() {
+      try {
+        const data = await send<{feedback:Feedback[]}>({action:"feedback"},controller.signal);
+        if (!controller.signal.aborted) {
+          setFeedback(data.feedback.filter(item=>!dismissed.current.has(item.id)));
+        }
+      } catch (err) {
+        if (controller.signal.aborted || (err instanceof ApiError && err.status === 401)) return;
+        // Never clear visible feedback because of a temporary network failure.
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(poll,2000);
+    }
+    void poll();
+    return ()=>{ controller.abort(); window.clearTimeout(timer); };
+  },[]);
+
+  async function dismiss(item:Feedback) {
+    if (dismissing) return;
+    setDismissing(item.id); setFeedbackError("");
+    try {
+      await send({action:"dismiss",id:item.id});
+      dismissed.current.add(item.id);
+      setFeedback(previous=>previous.filter(message=>message.id!==item.id));
+    } catch (err) { setFeedbackError(message(err)); }
+    finally { setDismissing(undefined); }
+  }
 
   useEffect(()=>{
     if (!id) return;
@@ -43,19 +77,18 @@ export function StudentHelp(props: Snapshot & {apply:(source:string)=>void}) {
         }
         const snapshot = sharing ? {language,script,line,output:output.length > 32000 ?
           output.slice(0,31970)+"\n[Output truncated]" : output} : {};
-        const data = await send<{joined:boolean;advice?:Advice}>({action:"sync",id,...snapshot},controller.signal);
+        const data = await send<{joined:boolean}>({action:"sync",id,...snapshot},controller.signal);
         if (controller.signal.aborted) return;
         const changed = sharing !== data.joined;
         sharing = data.joined;
         setJoined(sharing);
-        setAdvice(data.advice);
         setError("");
         setStatus(sharing ? "Teacher joined · Sharing code and output" : "Waiting for teacher");
         timer = window.setTimeout(tick, changed ? 0 : sharing ? 600 : 1500);
       } catch (err) {
         if (controller.signal.aborted) return;
         if (ended(err)) {
-          setId(""); setStatus("Assistance ended"); setError("");
+          setId(""); setJoined(false); setStatus("Assistance ended"); setError("");
           return;
         }
         setError("Connection interrupted. Retrying…");
@@ -73,10 +106,10 @@ export function StudentHelp(props: Snapshot & {apply:(source:string)=>void}) {
 
   async function toggle() {
     if (id) {
-      setId(""); setJoined(false); setAdvice(undefined); setStatus("Sharing off"); setError("");
+      setId(""); setJoined(false); setStatus("Sharing off"); setError("");
       return;
     }
-    setBusy(true); setStatus(""); setError(""); setJoined(false); setAdvice(undefined);
+    setBusy(true); setStatus(""); setError(""); setJoined(false);
     try {
       const data = await send<{id:string}>({action:"request"});
       setStatus("Waiting for teacher"); setId(data.id);
@@ -84,8 +117,6 @@ export function StudentHelp(props: Snapshot & {apply:(source:string)=>void}) {
     finally { setBusy(false); }
   }
 
-  const lines = props.script.split("\n");
-  const matches = advice && advice.language === props.language && lines[advice.line-1] === advice.original;
   return <section className="help-strip" aria-label="Teacher assistance">
     <div className="help-row">
       <button className="help-button" disabled={busy} onClick={toggle}>
@@ -94,16 +125,31 @@ export function StudentHelp(props: Snapshot & {apply:(source:string)=>void}) {
       </button>
       <span role="status">{error || status || "Your teacher can view your code and output when they join."}</span>
     </div>
-    {id && joined && advice && <div className="help-advice" aria-live="polite">
-      <strong>{languages[advice.language].file} · Line {advice.line}</strong> {advice.text}
-      {advice.replacement !== undefined && <>
-        <pre>{advice.replacement || "(blank line)"}</pre>
-        {matches ? <button className="help-button" onClick={()=>{
-          lines[advice.line-1] = advice.replacement!;
-          props.apply(lines.join("\n"));
-        }}>Apply suggestion</button> : <span>Original line changed or file switched.</span>}
-      </>}
-    </div>}
+    {feedback.length > 0 && <aside className="help-feedback-popup" aria-label="Teacher feedback" aria-live="polite">
+      {feedback.map(advice=>{
+        const lines = props.script.split("\n");
+        const matches = advice.language === props.language && lines[advice.line-1] === advice.original;
+        return <article className="help-feedback-card" key={advice.id}>
+          <div className="help-feedback-heading">
+            <strong>Teacher feedback</strong>
+            <button type="button" className="icon-button" aria-label="Dismiss feedback" title="Dismiss feedback"
+              disabled={!!dismissing} onClick={()=>void dismiss(advice)}><X size={18}/></button>
+          </div>
+          <div className="help-advice">
+            <strong>{languages[advice.language].file} · Line {advice.line}</strong>
+            {advice.text && <p>{advice.text}</p>}
+            {advice.replacement !== undefined && <>
+              <pre>{advice.replacement || "(blank line)"}</pre>
+              {matches ? <button className="help-button" onClick={()=>{
+                lines[advice.line-1] = advice.replacement!;
+                props.apply(lines.join("\n"));
+              }}>Apply suggestion</button> : <span>Original line changed or file switched.</span>}
+            </>}
+          </div>
+        </article>;
+      })}
+      {feedbackError && <p role="alert" className="form-error">{feedbackError}</p>}
+    </aside>}
   </section>;
 }
 

@@ -30,4 +30,22 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions (expires_at);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 
+CREATE TABLE IF NOT EXISTS help_rooms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  since bigint NOT NULL,
+  expires bigint NOT NULL,
+  viewing_until bigint NOT NULL DEFAULT 0,
+  joined boolean NOT NULL DEFAULT false,
+  snapshot jsonb
+);
+CREATE TABLE IF NOT EXISTS help_feedback (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  advice jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS help_feedback_student ON help_feedback (student_id, created_at, id);
+
 COMMIT;
