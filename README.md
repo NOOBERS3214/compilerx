@@ -68,3 +68,24 @@ The queue refreshes every two seconds. Lost teacher and student connections
 expire after 12 and 20 seconds respectively. Sharing covers the current editor
 (up to 100,000 characters) and the first 32,000 characters of output. It
 excludes the separate stdin field and other windows. Output may echo input.
+
+## Paste alerts
+
+The student editor discloses that pasting most or all of a file alerts the teacher.
+An alert requires **one paste** covering the entire resulting file (at least 8
+non-whitespace characters), or at least 80% of it (at least 40 pasted
+non-whitespace characters). Unchanged files, typing, input data, opening a
+draft and applying teacher suggestions do not trigger alerts. Pasting is allowed.
+
+The report contains the language and two counts, never the pasted text. The
+server identifies the student from their session. Admin sees the student's
+name, latest percentage, file, time and repeat count in the roster, editor or
+live assistance dialog. Alerts refresh about every three seconds, even without
+an active help request. X clears the pending alert. PostgreSQL holds one
+pending row per student until dismissed or the account is deleted. Existing
+installations create `paste_alerts` on first use with CREATE privileges, or
+you can rerun `db/schema.sql`.
+
+Treat an alert as a prompt to ask about the work. A student might be pasting
+their own code. Browser reports can be interrupted or bypassed and cannot
+establish authorship.

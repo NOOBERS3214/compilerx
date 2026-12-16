@@ -1,5 +1,6 @@
 "use client";
 import { StudentHelp } from "./Help";
+import { PasteAlerts } from "./PasteAlerts";
 
 import {useEffect,useRef,useState, type CSSProperties,type ReactNode,type PointerEvent as ReactPointerEvent} from "react";
 import {
@@ -16,6 +17,7 @@ import {api,failed,loadLocal,message,plain,storeLocal,type Run} from "./client";
 import { Access, Brand } from "./Access";
 import { Roster } from "./Roster";
 import type { Account } from "../lib/accounts";
+import type { PasteSize } from "../lib/paste";
 import "./classroom.css";
 
 const defaults:Preferences={fontSize:16,tabSize:4,lineNumbers:true,wrap:true,light:false};
@@ -173,6 +175,14 @@ function Playground({account, signOut, showRoster}: {
   },[notice]);
 
   function notify(text:string,bad=false){setNotice({text,bad})}
+  async function reportPaste(size:PasteSize) {
+    try {
+      await api("paste-alerts", "POST", {language, ...size});
+      notify("Paste alert sent to your teacher.");
+    } catch {
+      notify("Could not send the paste alert. Your code is still in the editor.",true);
+    }
+  }
   function leaveEditor(navigate: () => void) {
     if (loaded) storeLocal(storage+"workspace",workspace);
     navigate();
@@ -282,7 +292,9 @@ function Playground({account, signOut, showRoster}: {
         </button>
       </div>
     </header>
-    {account.role === "student" && <StudentHelp language={language} script={script} line={position[0]} output={busy ? "Running…" : problem || displayed} apply={script=>edit({script})}/>}
+    {account.role === "student"
+      ? <StudentHelp language={language} script={script} line={position[0]} output={busy ? "Running…" : problem || displayed} apply={script=>edit({script})}/>
+      : <PasteAlerts/>}
     <main className="workspace" ref={area}>
       <section className="pane editor-pane" aria-label="Code editor">
         <div className="pane-header">
@@ -296,6 +308,7 @@ function Playground({account, signOut, showRoster}: {
           </div>
         </div>
         <CodeEditor key={language} language={language} value={script} onChange={value=>edit({script:value})} prefs={prefs}
+          onProgramPaste={account.role === "student" ? reportPaste : undefined}
           onCursor={(r,c)=>setPosition([r,c])}/>
         <div className="pane-footer editor-status">
           <span>Ln {position[0]}, Col {position[1]}</span>

@@ -48,4 +48,13 @@ CREATE TABLE IF NOT EXISTS help_feedback (
 );
 CREATE INDEX IF NOT EXISTS help_feedback_student ON help_feedback (student_id, created_at, id);
 
+CREATE TABLE IF NOT EXISTS paste_alerts (
+  student_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  language text NOT NULL,
+  percent smallint NOT NULL CHECK (percent BETWEEN 80 AND 100),
+  occurrences integer NOT NULL DEFAULT 1,
+  received_at timestamptz NOT NULL DEFAULT now()
+);
+
 COMMIT;

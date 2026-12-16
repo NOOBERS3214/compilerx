@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Hand, Radio, Check, X } from "lucide-react";
 import { api, ApiError, message } from "./client";
+import { PasteAlerts } from "./PasteAlerts";
 import { languages } from "../lib/languages";
 import type { Feedback, Snapshot, Ticket } from "../lib/help";
 
@@ -124,6 +125,7 @@ export function StudentHelp(props: Snapshot & {apply:(source:string)=>void}) {
         {id ? joined ? "Stop sharing" : "Cancel request" : busy ? "Requesting…" : "Ask teacher"}
       </button>
       <span role="status">{error || status || "Your teacher can view your code and output when they join."}</span>
+      <span className="paste-disclosure">Your teacher gets an alert when you paste all or most of a program.</span>
     </div>
     {feedback.length > 0 && <aside className="help-feedback-popup" aria-label="Teacher feedback" aria-live="polite">
       {feedback.map(advice=>{
@@ -217,6 +219,7 @@ export function TeacherHelp() {
   }
 
   return <section className="help-desk" aria-label="Live assistance">
+    {!active && <PasteAlerts/>}
     <div className="help-row" aria-live="polite"><Hand size={18}/><strong>Help requests ({tickets.length})</strong>
       {!active && <span>{error || notice || (!tickets.length && "No one waiting")}</span>}
     </div>
@@ -233,6 +236,7 @@ export function TeacherHelp() {
         <button className="help-button" disabled={pending} onClick={()=>act("resolve",active)}><Check size={16}/>Resolve</button>
       </div>
       <div role="status">{error || notice || (!snapshot ? "Waiting for live code…" : "Select a line to send a hint or suggest a change.")}</div>
+      <PasteAlerts/>
       {snapshot && <>
         <h3>{languages[snapshot.language].file} · Student on line {snapshot.line}</h3>
         <div className="help-source">

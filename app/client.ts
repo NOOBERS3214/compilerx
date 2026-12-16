@@ -4,9 +4,10 @@ export type Run = Program & {result:Result; date:number};
 export class ApiError extends Error {
   constructor(public status:number, message:string){ super(message); }
 }
-export async function api<T>(route:"connection"|"execute"|"session"|"signup"|"students"|"help",method:"GET"|"POST"|"DELETE",body?:object,signal?:AbortSignal):Promise<T>{
+export async function api<T>(route:"connection"|"execute"|"session"|"signup"|"students"|"help"|"paste-alerts",method:"GET"|"POST"|"DELETE",body?:object,signal?:AbortSignal):Promise<T>{
   const res=await fetch("/api/"+route,{
     method, signal, cache:"no-store", credentials:"same-origin",
+    keepalive:route==="paste-alerts" && method==="POST",
     headers:{"Content-Type":"application/json","X-CompilerX":"1"},
     body:body?JSON.stringify(body):undefined,
   });
