@@ -13,7 +13,7 @@ test("the runner image is available", async () => {
 for (const language of Object.keys(languages)) {
   test("runs the " + language + " example inside a fresh container", async () => {
     const result = await run({language, ...starter(language)});
-    assert.equal(result.exitCode, 0, result.stderr || result.output);
+    assert.equal(result.exitCode, 0, [result.output, result.stderr].join("\n"));
     assert.match(result.output, /Fibonacci|Hello, world!|squared|Total: 29|Total: 10/);
   });
 }

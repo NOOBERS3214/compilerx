@@ -172,6 +172,10 @@ function Playground({account, signOut, showRoster}: {
   },[notice]);
 
   function notify(text:string,bad=false){setNotice({text,bad})}
+  function leaveEditor(navigate: () => void) {
+    if (loaded) storeLocal(storage+"workspace",workspace);
+    navigate();
+  }
   function clearOutput(){setProblem(null);setResult(null);showJson(false)}
   function edit(changes:Partial<Draft>) {
     setWorkspace(prev=>({...prev,drafts:{...prev.drafts,[prev.language]:{...(prev.drafts[prev.language]??starter(prev.language)),...changes}}}));
@@ -260,10 +264,10 @@ function Playground({account, signOut, showRoster}: {
       <i className="separator brand-sep"/>
       <LanguagePicker language={language} change={choose} locked={busy} showVersions={provider==="JDoodle"}/>
       <div className="header-tools">
-        {account.role === "admin" && <button className="to-roster" title="Students" aria-label="Students" onClick={showRoster}><UsersRound/></button>}
+        {account.role === "admin" && <button className="to-roster" title="Students" aria-label="Students" onClick={()=>leaveEditor(showRoster)}><UsersRound/></button>}
         <button className="history" title="Run history" aria-label="Run history" onClick={()=>setModal("history")} disabled={busy}><History/><span>History</span></button>
         <Action label="Editor settings" click={()=>setModal("settings")}><Settings/></Action>
-        <button className="sign-out" title={"Sign out of "+account.name} aria-label="Sign out" onClick={signOut}><LogOut/></button>
+        <button className="sign-out" title={"Sign out of "+account.name} aria-label="Sign out" onClick={()=>leaveEditor(signOut)}><LogOut/></button>
         <i className="separator"/>
         <span className={"connect"+(connected?" connected":"")} role="status"
           title={checking?"Checking runner":provider+(connected?" ready":" unavailable")}>

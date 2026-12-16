@@ -4,6 +4,7 @@ import json
 import os
 import resource
 import selectors
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,10 +22,7 @@ programs = {
     "java": ("Main.java", ["javac", "-J-Xmx160m", "Main.java"], ["java", "-Xmx192m", "Main"]),
     "c": ("main.c", ["gcc", "main.c", "-lm", "-o", "main"], ["./main"]),
     "cpp17": ("main.cpp", ["g++", "-std=c++17", "main.cpp", "-o", "main"], ["./main"]),
-    "csharp": ("Program.cs", [
-        "dotnet", "build", "--disable-build-servers", "-p:NuGetAudit=false",
-        "-p:UseSharedCompilation=false", "-v:q", "-o", "bin/out",
-    ], ["dotnet", "bin/out/Program.dll"]),
+    "csharp": ("Program.cs", [], ["dotnet", "Program.dll"]),
     "pascal": ("main.pas", ["fpc", "-omain", "main.pas"], ["./main"]),
     "go": ("main.go", ["go", "build", "-o", "main", "main.go"], ["./main"]),
     "rust": ("main.rs", ["rustc", "--edition=2021", "main.rs", "-o", "main"], ["./main"]),
@@ -59,15 +57,24 @@ def execute(command, stdin):
                     "stderr": errors.decode(errors="replace"), "exitCode": child.wait()}
 
 
+def csharp_compiler():
+    # Use the SDK's offline compiler and reference pack without a project restore.
+    root = Path(shutil.which("dotnet")).resolve().parent
+    compiler = next(root.glob("sdk/10.*/Roslyn/bincore/csc.dll"))
+    references = root.glob("packs/Microsoft.NETCore.App.Ref/10.*/ref/net10.0/*.dll")
+    runtime = {"tfm": "net10.0", "framework": {"name": "Microsoft.NETCore.App", "version": "10.0.0"}}
+    Path("Program.runtimeconfig.json").write_text(json.dumps({"runtimeOptions": runtime}))
+    return ["dotnet", str(compiler), "-nologo", "-noconfig", "-nostdlib+", "-target:exe",
+            "-out:Program.dll", *("-r:" + str(path) for path in references), "Program.cs"]
+
+
 def main():
     submission = json.load(sys.stdin)
     filename, compiler, command = programs[submission["language"]]
     os.chdir(tempfile.mkdtemp(dir="/tmp"))
     Path(filename).write_text(submission["script"], encoding="utf-8")
     if submission["language"] == "csharp":
-        Path("Program.csproj").write_text(
-            '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
-            '<TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>')
+        compiler = csharp_compiler()
     if compiler:
         compiled = execute(compiler, "")
         if compiled["exitCode"]:
