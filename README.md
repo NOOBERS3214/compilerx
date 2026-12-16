@@ -1,5 +1,9 @@
 # CompilerX
 
+Open [CompilerX on Vercel](https://compilerx-three.vercel.app/). While the local
+server is running, the numeric loopback homepage redirects there. Use
+`http://localhost:3000` to keep working with the local classroom database and runner.
+
 Run the Next.js app, PostgreSQL and Docker on the computer hosting the classroom.
 Students only need a browser. Use Node.js 24, PostgreSQL 14 or newer and Docker
 with Linux containers. On Windows, start Docker Desktop in Linux container mode.
