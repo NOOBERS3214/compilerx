@@ -14,7 +14,9 @@ export function LangIcon({language}:{language:Language}) {
   return <span aria-hidden className="lang-mark" style={{backgroundColor:lang.color,fontSize:lang.mark.length>2?10:12}}>{lang.mark}</span>;
 }
 
-export function LanguagePicker({language,change,locked}: {language:Language;change:(l: Language)=>void;locked:boolean}) {
+export function LanguagePicker({language,change,locked,showVersions}: {
+  language:Language;change:(l: Language)=>void;locked:boolean;showVersions:boolean
+}) {
   const [open,setOpen]=useState(false);
   const container=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
@@ -48,7 +50,7 @@ export function LanguagePicker({language,change,locked}: {language:Language;chan
       {(Object.keys(languages) as Language[]).map(key=>{
         const item=languages[key];
         return <button aria-checked={language===key} role="menuitemradio" onClick={()=>{change(key);setOpen(false);trigger.current?.focus()}} key={key}>
-          <LangIcon language={key}/><span>{item.name}</span><span className="version">{item.version}</span>
+          <LangIcon language={key}/><span>{item.name}</span><span className="version">{showVersions && item.version}</span>
           {language===key?<Check size={16}/>:<i/>}
         </button>
       })}

@@ -3,6 +3,7 @@
 import {useEffect, useRef, useState} from "react";
 import type {Ace} from "ace-builds";
 import {languages, type Language} from "../lib/languages";
+import {measurePaste, type PasteSize} from "../lib/paste";
 
 export type Preferences = {light:boolean; fontSize:number; tabSize:number; wrap:boolean; lineNumbers:boolean};
 const loadMode = {
@@ -39,6 +40,7 @@ type Props = {
   value: string;
   prefs: Preferences;
   onChange: (v:string)=>void;
+  onProgramPaste?: (size:PasteSize)=>void;
   onCursor: (row:number,col:number)=>void;
 };
 
@@ -47,6 +49,7 @@ export function CodeEditor(props: Props) {
   const current = useRef<Ace.Editor | null>(null);
   const latest = useRef(props);
   latest.current = props;
+  const basicSelection = useRef("");
   const [status,setStatus] = useState<"pending"|"ready"|"basic">("pending");
 
   useEffect(()=>{
@@ -68,6 +71,19 @@ export function CodeEditor(props: Props) {
       const input = editor.textInput.getElement();
       input.setAttribute("aria-label","Source code");
       input.setAttribute("spellcheck","false");
+      // Ace emits paste before it applies the edit. A replacement can produce
+      // multiple change events, so measure once after the command completes.
+      editor.on("paste",()=>{
+        const report = latest.current.onProgramPaste;
+        if (!report) return;
+        const before = editor.getValue();
+        const selected = editor.getSelectedText();
+        queueMicrotask(()=>{
+          if (disposed) return;
+          const size = measurePaste(before, selected, editor.getValue());
+          if (size) report(size);
+        });
+      });
       editor.session.on("change",()=>latest.current.onChange(editor.getValue()));
       const reportPosition = () => {
         const pos = editor.getCursorPosition();
@@ -109,7 +125,18 @@ export function CodeEditor(props: Props) {
     <div className="acehost" ref={host} hidden={status==="basic"}/>
     {status==="pending" && <pre className="initial-source" aria-hidden>{props.value}</pre>}
     {status==="basic" && <textarea className="basic-source" spellCheck={false} aria-label="Source code" value={props.value}
-      onChange={e=>props.onChange(e.target.value)} onSelect={e=>{
+      onPaste={e=>{
+        const {value,selectionStart,selectionEnd} = e.currentTarget;
+        basicSelection.current = value.slice(selectionStart,selectionEnd);
+      }}
+      onChange={e=>{
+        if (props.onProgramPaste && (e.nativeEvent as InputEvent).inputType === "insertFromPaste") {
+          const size = measurePaste(props.value, basicSelection.current, e.currentTarget.value);
+          if (size) props.onProgramPaste(size);
+        }
+        basicSelection.current = "";
+        props.onChange(e.currentTarget.value);
+      }} onSelect={e=>{
         const lines=e.currentTarget.value.slice(0,e.currentTarget.selectionStart).split("\n");
         props.onCursor(lines.length,lines[lines.length-1].length+1);
       }}/>}
