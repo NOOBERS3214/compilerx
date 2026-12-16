@@ -1,1 +1,44 @@
+# CompilerX
 
+Run the Next.js app, PostgreSQL and Docker on the computer hosting the classroom.
+Students only need a browser. Use Node.js 24, PostgreSQL 14 or newer and Docker
+with Linux containers. On Windows, start Docker Desktop in Linux container mode.
+
+1. Create a database named `compilerx` and run [db/schema.sql](db/schema.sql)
+   in that database using pgAdmin or `psql -d compilerx -f db/schema.sql`.
+2. Copy `.env.example` to `.env.local`. Set `DATABASE_URL` to your PostgreSQL
+   connection string. URL-encode special characters in the database password.
+3. Run `npm ci`. For a fresh database with no teacher account, run `npm run admin`
+   and enter the teacher password at the hidden prompts. Running it again resets
+   the Admin password and revokes the teacher's sessions.
+4. Run `npm run runner:build` once and after changes to the sandbox. Run
+   `npm run test:docker` to exercise all twelve languages against the image.
+5. Run `npm run build` and `npm start`. Open <http://localhost:3000>. For
+   development use `npm run dev`. Use HTTPS when serving to other devices.
+
+Sign in as **Admin** to open the student table. Search by name, email or signup
+language. The table refreshes every 30 seconds. **Open editor** switches to
+the playground. The people icon returns to the roster.
+
+Students select **Sign up**, enter a name, email and password, and choose a
+starting language. They can change language in the editor. The roster shows their
+signup preference. Drafts, preferences and history stay in browser storage under
+each account ID. Older anonymous drafts stay in their original local storage keys.
+Sessions expire after 12 hours.
+
+## Execution
+
+The default `EXECUTION_PROVIDER=docker` needs access to the local Docker CLI
+and daemon. The server sends each submission and stdin to a disposable container.
+It uses a read-only root, temporary workspace, no external network, one CPU,
+512 MiB RAM, 64 processes, a 25-second deadline and a 128 KiB output limit.
+Each server process allows four active containers and one per account.
+
+A hosted Next.js instance cannot use the laptop's loopback address for Docker
+or PostgreSQL. To use the existing remote execution integration, explicitly set
+`EXECUTION_PROVIDER=jdoodle`, `JDOODLE_CLIENT_ID` and `JDOODLE_CLIENT_SECRET`
+on the server and supply a database reachable by that server.
+
+Run `npm test` for the request and runner tests. Set `TEST_DATABASE_URL` to a
+PostgreSQL test database to include the account integration test. It creates and
+removes a temporary schema.

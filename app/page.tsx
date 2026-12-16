@@ -4,7 +4,7 @@ import {useEffect,useRef,useState, type CSSProperties,type ReactNode,type Pointe
 import {
   AlertTriangle,Braces,Check,ChevronDown,ChevronUp,Clock3,Copy,Database,Download,
   FileCode2,History,Link2,LoaderCircle,LogIn,Maximize,Minimize,Play,RotateCcw,
-  Settings,Square,Terminal,Trash2,
+  Settings,Square,Terminal,Trash2,LogOut,UsersRound,
 } from "lucide-react";
 import {HistoryDialog, ResetDialog, SettingsDialog} from "./Dialogs";
 import {LanguagePicker} from "./LanguagePicker";
@@ -12,12 +12,15 @@ import {CodeEditor,type Preferences} from "./CodeEditor";
 import {isLanguage,languages,type Draft,type Language,type Result} from "../lib/languages";
 import {starter} from "../lib/examples";
 import {api,failed,loadLocal,message,plain,storeLocal,type Run} from "./client";
+import { Access, Brand } from "./Access";
+import { Roster } from "./Roster";
+import type { Account } from "../lib/accounts";
+import "./classroom.css";
 
 const defaults:Preferences={fontSize:16,tabSize:4,lineNumbers:true,wrap:true,light:false};
 type Modal="settings"|"history"|"reset"|null;
 type Expanded="editor"|"output"|null;
 type Workspace = {language:Language;drafts:Partial<Record<Language,Draft>>};
-const initial:Workspace={language:"python3",drafts:{}};
 type Notice={text:string;bad?:boolean};
 
 function Action({label,click,children,disabled,pressed}:{
@@ -36,13 +39,78 @@ function Nothing({shortcut}:{shortcut:string}) {
   </div>;
 }
 
-export default function Playground(){
+export default function Home() {
+  const [account, setAccount] = useState<Account | null>();
+  const [editor, setEditor] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  function enter(user: Account | null) {
+    setProblem("");
+    setEditor(false);
+    setAccount(user);
+  }
+
+  useEffect(() => {
+    let current: AbortController;
+    const check = async () => {
+      current?.abort();
+      const request = new AbortController();
+      current = request;
+      try {
+        const result = await api<{account: Account | null}>("session", "GET", undefined, request.signal);
+        if (request.signal.aborted) return;
+        if (result.account?.id !== account?.id || account === undefined) enter(result.account);
+        else setProblem("");
+      } catch (err) {
+        if (!request.signal.aborted) setProblem(message(err));
+      }
+    };
+    const expired = () => enter(null);
+    if (account === undefined) void check();
+    window.addEventListener("focus", check);
+    window.addEventListener("compilerx:expired", expired);
+    return () => {
+      current?.abort();
+      window.removeEventListener("focus", check);
+      window.removeEventListener("compilerx:expired", expired);
+    };
+  }, [account]);
+
+  async function signOut() {
+    try {
+      await api("session", "DELETE");
+      enter(null);
+    } catch (err) {
+      setProblem(message(err));
+    }
+  }
+
+  if (account === undefined) return <main className="shell access-page">
+    {problem ? <><p role="alert">{problem}</p>
+      <button className="primary" onClick={() => location.reload()}>Retry</button></>
+      : <LoaderCircle role="status" aria-label="Loading workspace" className="spin"/>}
+  </main>;
+
+  return <>
+    {!account ? <Access enter={enter}/> :
+      account.role === "admin" && !editor
+        ? <Roster openEditor={() => setEditor(true)} signOut={signOut}/>
+        : <Playground key={account.id} account={account} signOut={signOut} showRoster={() => setEditor(false)}/>}
+    {problem && <button className="toast session-error" role="alert" onClick={() => setProblem("")}>{problem}</button>}
+  </>;
+}
+
+function Playground({account, signOut, showRoster}: {
+  account: Account; signOut: () => void; showRoster: () => void
+}){
+  const storage = account.id + ".";
   const [loaded,setLoaded]=useState(false);
   const [prefs,setPrefs]=useState(defaults);
-  const [workspace,setWorkspace]=useState<Workspace>(initial);
+  const [workspace,setWorkspace]=useState<Workspace>({language:account.language ?? "python3",drafts:{}});
   const [saved,setSaved]=useState(true);
   const [runs,setRuns]=useState<Run[]>([]);
   const [connected,setConnected]=useState(false);
+  const [provider,setProvider]=useState<"Docker"|"JDoodle">("Docker");
   const [checking,setChecking]=useState(true);
   const [shortcut,setShortcut]=useState("Ctrl");
   const [modal,setModal]=useState<Modal>(null);
@@ -68,31 +136,35 @@ export default function Playground(){
   const displayed=result?(jsonView?JSON.stringify(result,null,2):plain(result)):"";
 
   useEffect(()=>{
-    const previous = loadLocal("workspace",initial);
+    const previous = loadLocal<Workspace | null>(storage+"workspace",null);
     if(previous && isLanguage(previous.language) && previous.drafts && typeof previous.drafts==="object"){
       setWorkspace(previous);
     }
-    setRuns(loadLocal<Run[]>("runs",[]).filter(run=>run && isLanguage(run.language) && run.result).slice(0,20));
-    setPrefs({...defaults,...loadLocal("prefs",{})});
+    setRuns(loadLocal<Run[]>(storage+"runs",[]).filter(run=>run && isLanguage(run.language) && run.result).slice(0,20));
+    setPrefs({...defaults,...loadLocal(storage+"prefs",{})});
     if(/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut("⌘");
     const abort=new AbortController();
     let mounted=true;
     const timer=window.setTimeout(()=>abort.abort(),15000);
-    api<{connected:boolean}>("connection","GET",undefined,abort.signal)
-      .then(data=>{if(mounted)setConnected(!!data.connected)})
-      .catch(()=>{if(mounted)setNotice({text:"Could not check your JDoodle connection. Refresh to retry.",bad:true})})
+    api<{connected:boolean; provider:string}>("connection","GET",undefined,abort.signal)
+      .then(data=>{
+        if (!mounted) return;
+        setProvider(data.provider === "jdoodle" ? "JDoodle" : "Docker");
+        setConnected(data.connected);
+      })
+      .catch(()=>{if(mounted)setNotice({text:"Could not check the runner. Refresh to retry.",bad:true})})
       .finally(()=>{window.clearTimeout(timer);if(mounted)setChecking(false)});
     setLoaded(true);
-    return ()=>{mounted=false;window.clearTimeout(timer);abort.abort()};
-  },[]);
+    return ()=>{mounted=false;window.clearTimeout(timer);abort.abort();activeRequest.current?.abort()};
+  },[storage]);
   useEffect(()=>{
     if(!loaded)return;
-    const save=()=>{setSaved(storeLocal("workspace",workspace))};
+    const save=()=>{setSaved(storeLocal(storage+"workspace",workspace))};
     const timer=window.setTimeout(save,150);
     window.addEventListener("pagehide",save);
     return ()=>{window.clearTimeout(timer);window.removeEventListener("pagehide",save)};
-  },[workspace,loaded]);
-  useEffect(()=>{if(loaded)storeLocal("prefs",prefs)},[prefs,loaded]);
+  },[workspace,loaded,storage]);
+  useEffect(()=>{if(loaded)storeLocal(storage+"prefs",prefs)},[prefs,loaded,storage]);
   useEffect(()=>{
     if(!notice)return;
     const timer=window.setTimeout(()=>setNotice(null),2700);
@@ -148,10 +220,10 @@ export default function Playground(){
       let buffer=0;
       const next=recent.filter(entry=>(buffer+=JSON.stringify(entry).length)<1400000);
       setRuns(next);
-      if(!storeLocal("runs",next)||!next.length)notify("This run could not be saved in history.",true);
+      if(!storeLocal(storage+"runs",next)||!next.length)notify("This run could not be saved in history.",true);
     } catch(err) {
       if(controller.signal.aborted) {
-        setProblem("Stopped waiting for the result. JDoodle may still finish this run.");
+        setProblem("Stopped waiting for the result.");
       } else {
         setProblem(message(err));
       }
@@ -184,17 +256,19 @@ export default function Playground(){
   return <div className={"shell"+(prefs.light?" light":"")} data-expanded={expanded??"none"}
     style={{"--left":editorRatio+"%","--top":inputRatio+"%","--code-size":prefs.fontSize+"px"} as CSSProperties}>
     <header className="app-header">
-      <div className="brand" aria-label="CompilerX"><img src="/favicon.svg" width="36" height="34" alt=""/><span>Compiler<span>X</span></span></div>
+      <Brand/>
       <i className="separator brand-sep"/>
-      <LanguagePicker language={language} change={choose} locked={busy}/>
+      <LanguagePicker language={language} change={choose} locked={busy} showVersions={provider==="JDoodle"}/>
       <div className="header-tools">
+        {account.role === "admin" && <button className="to-roster" title="Students" aria-label="Students" onClick={showRoster}><UsersRound/></button>}
         <button className="history" title="Run history" aria-label="Run history" onClick={()=>setModal("history")} disabled={busy}><History/><span>History</span></button>
         <Action label="Editor settings" click={()=>setModal("settings")}><Settings/></Action>
+        <button className="sign-out" title={"Sign out of "+account.name} aria-label="Sign out" onClick={signOut}><LogOut/></button>
         <i className="separator"/>
         <span className={"connect"+(connected?" connected":"")} role="status"
-          title={checking?"Checking JDoodle settings":connected?"JDoodle configured":"JDoodle settings unavailable"}>
+          title={checking?"Checking runner":provider+(connected?" ready":" unavailable")}>
           {checking?<LoaderCircle className="spin"/>:connected?<span className="status-dot"/>:<Link2/>}
-          <span>JDoodle</span>
+          <span>{checking?"Checking":provider}</span>
         </span>
         <button className="run primary" disabled={checking} onClick={()=>busy?activeRequest.current?.abort():void run()}
           title={busy?"Stop waiting for output":"Run code ("+shortcut+" + Enter)"}>
@@ -254,7 +328,7 @@ export default function Playground(){
             </div>
           </div>
           <div className="result" aria-live="polite" aria-busy={busy}>
-            {busy?<div className="message-state"><LoaderCircle className="spin"/><h2>Running on JDoodle…</h2></div>
+            {busy?<div className="message-state"><LoaderCircle className="spin"/><h2>Running on {provider}…</h2></div>
              :problem?<div className="message-state"><AlertTriangle/><h2>Run interrupted</h2>
                <p>{problem}</p></div>
              :result?<pre className={failed(result)&&!jsonView?"error-text":""} tabIndex={0}>{displayed||<em>Program finished without output.</em>}</pre>
@@ -269,7 +343,7 @@ export default function Playground(){
     </main>
     {modal==="settings"&&<SettingsDialog prefs={prefs} change={setPrefs} close={()=>setModal(null)}/>}
     {modal==="reset"&&<ResetDialog language={language} close={()=>setModal(null)} reset={()=>{edit(starter(language));clearOutput();setModal(null);notify("Example restored")}}/>}
-    {modal==="history"&&<HistoryDialog runs={runs} restore={restore} clear={()=>{setRuns([]);storeLocal("runs",[])}} close={()=>setModal(null)}/>}
+    {modal==="history"&&<HistoryDialog runs={runs} restore={restore} clear={()=>{setRuns([]);storeLocal(storage+"runs",[])}} close={()=>setModal(null)}/>}
     {notice&&<div className="toast" role="status">{notice.bad?<AlertTriangle/>:<Check/>}{notice.text}</div>}
   </div>;
 }

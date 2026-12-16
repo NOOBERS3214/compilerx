@@ -1,23 +1,25 @@
 import { test, afterEach, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { GET } from "../app/api/connection/route.ts";
-import { POST } from "../app/api/execute/route.ts";
+import { connectionStatus, submit } from "../lib/execution.ts";
+import { endpoint } from "../lib/http.ts";
 import { languages } from "../lib/languages.ts";
 import { starter } from "../lib/examples.ts";
 
 const example = {language: "python3", script: "print(int(input()) + 2)", stdin: "40"};
 const headers = {"content-type": "application/json", "x-compilerx": "1"};
 function run(body, moreHeaders = {}) {
-  return POST(new Request("http://localhost/api/execute", {
+  const request = new Request("http://localhost/api/execute", {
     method: "POST",
     headers: {...headers, ...moreHeaders},
     body: typeof body === "string" ? body : JSON.stringify(body)
-  }));
+  });
+  return endpoint(request, () => submit(request, "test-student"));
 }
 
 const originalFetch = globalThis.fetch;
 let requests;
 beforeEach(() => {
+  process.env.EXECUTION_PROVIDER = "jdoodle";
   process.env.JDOODLE_CLIENT_ID = "test-id";
   process.env.JDOODLE_CLIENT_SECRET = "test-secret";
   requests = [];
@@ -27,19 +29,20 @@ beforeEach(() => {
   };
 });
 afterEach(() => {
+  delete process.env.EXECUTION_PROVIDER;
   globalThis.fetch = originalFetch;
   delete process.env.JDOODLE_CLIENT_ID;
   delete process.env.JDOODLE_CLIENT_SECRET;
 });
 
 test("status is read-only and does not expose credentials", async () => {
-  assert.deepEqual(await GET().json(), {connected: true});
+  assert.deepEqual(await (await connectionStatus()).json(), {connected: true, provider: "jdoodle"});
   delete process.env.JDOODLE_CLIENT_SECRET;
-  assert.deepEqual(await GET().json(), {connected: false});
+  assert.deepEqual(await (await connectionStatus()).json(), {connected: false, provider: "jdoodle"});
   assert.equal((await run(example)).status, 503);
   assert.equal(requests.length, 0);
 });
-test("runs without a login and uses only the server's account and version", async () => {
+test("uses only the server's account and version for authenticated submissions", async () => {
   const res = await run({...example, clientSecret: "override", clientId: "override", versionIndex: "100", url: "other"});
   assert.equal(res.status, 200);
   assert.match(res.headers.get("cache-control"), /no-store/);

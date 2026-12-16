@@ -4,8 +4,8 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CompilerX — Online code editor",
-  description: "Write code, test it with custom input and see results from JDoodle in your browser.",
+  title: "CompilerX — Classroom code editor",
+  description: "Write code, run programs and manage your classroom in CompilerX.",
   icons: {icon: "/favicon.svg", shortcut: "/favicon.svg"},
 };
 
